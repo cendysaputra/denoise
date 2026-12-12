@@ -218,7 +218,7 @@ class DeepFilterPipelineTests(unittest.TestCase):
             self.assertEqual(progress, sorted(progress))
             self.assertAlmostEqual(progress[-1], 1.0)
             self.assertIn("Membersihkan noise dengan AI...", statuses)
-            self.assertEqual([p.name for p in root.iterdir()], ["film.denoised.mkv", "film.mkv"])
+            self.assertEqual(sorted(p.name for p in root.iterdir()), ["film.denoised.mkv", "film.mkv"])
 
     def test_process_media_deepfilter_rejects_spectral_options(self):
         with TemporaryDirectory() as directory:
