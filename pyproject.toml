@@ -7,6 +7,8 @@ name = "local-denoise-cli"
 version = "0.3.0"
 description = "CLI lokal untuk mengurangi noise pada audio dan video"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.10"
 dependencies = [
     "imageio-ffmpeg>=0.6.0,<0.7",
