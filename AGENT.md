@@ -1,6 +1,6 @@
 # Progress Proyek Local Denoise CLI
 
-Pembaruan terakhir: 30 September 2026
+Pembaruan terakhir: 18 Desember 2026
 
 ## Status
 
@@ -17,7 +17,9 @@ eksternal.
   track terpilih ke WAV 48 kHz, lalu `deep-filter --compensate-delay`, lalu
   FFmpeg menggabungkan kembali (video disalin, track lain disalin, metadata track
   dipertahankan). Binary diunduh sekali ke `%LOCALAPPDATA%\local-denoise`
-  dengan verifikasi SHA-256 (Windows, Linux x86_64, macOS arm64/x86_64), atau
+  dengan verifikasi SHA-256 (Windows, Linux x86_64, macOS arm64/x86_64;
+  checksum binary di cache diperiksa ulang setiap dipakai dan diunduh ulang bila
+  tidak cocok), atau
   dibaca dari `DENOISE_DEEPFILTER`, atau dari bundel PyInstaller. Preset:
   `light` = `--atten-lim-db 20`, `balanced` = redaman penuh, `strong` = `--pf`.
   Progres tahap AI diperkirakan dari durasi karena binary tidak melaporkannya.
@@ -40,6 +42,8 @@ eksternal.
 - Nama output otomatis dengan pola `<nama>.denoised.<ekstensi>`.
 - Opsi `--output`, `--force`, `--ffmpeg`, `--dry-run`, dan `--version`.
 - Pemrosesan atomik melalui file sementara.
+- Container video yang hanya berisi audio (misalnya MP4 tanpa gambar) tetap
+  diproses.
 - Stream video disalin tanpa encode ulang; codec audio dipilih sesuai container
   output (MP3 untuk AVI, MP2 untuk MPEG/MPG, OPUS untuk WEBM, AAC untuk MP4/MOV).
 - Tampilan desktop Tkinter (`denoise-gui`, modul `denoise_cli.gui`): pilih
@@ -61,7 +65,7 @@ Video: MP4, MOV, M4V, MKV, WEBM, AVI, MPEG, MPG, TS, MTS, dan M2TS.
 
 ## Validasi Terakhir
 
-- 50 unit test lulus (tes GUI otomatis dilewati bila Tk/display tidak tersedia).
+- 52 unit test lulus (tes GUI otomatis dilewati bila Tk/display tidak tersedia).
 - Engine deepfilter diuji dengan binary asli: unduhan pertama ke cache kosong,
   video MP4 satu track, MKV dua track, dry-run tanpa unduhan, GUI, dan
   `dist\denoise.exe` dengan cache kosong (memakai binary bundel, tanpa unduh).
