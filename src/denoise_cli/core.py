@@ -320,7 +320,8 @@ def build_ffmpeg_command(
         command.extend(
             [
                 "-map",
-                "0:v:0",
+                # "?" agar container video yang hanya berisi audio tetap diproses.
+                "0:v:0?",
                 "-map",
                 "0:a",
                 "-map",
@@ -470,7 +471,7 @@ def build_remux_command(
         command.append(str(output_path))
         return command
 
-    command.extend(["-map", "0:v:0"])
+    command.extend(["-map", "0:v:0?"])
     for stream in range(audio_track_count):
         if stream in processed:
             command.extend(["-map", f"{input_index[stream]}:a:0"])

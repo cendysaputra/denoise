@@ -158,7 +158,7 @@ class DeepFilterPipelineTests(unittest.TestCase):
             audio_track_count=3,
         )
         maps = [command[i + 1] for i, arg in enumerate(command) if arg == "-map"]
-        self.assertEqual(maps, ["0:v:0", "0:a:0", "1:a:0", "0:a:2", "0:s?"])
+        self.assertEqual(maps, ["0:v:0?", "0:a:0", "1:a:0", "0:a:2", "0:s?"])
         self.assertEqual(command[command.index("-c:a:0") + 1], "copy")
         self.assertEqual(command[command.index("-c:a:1") + 1], "aac")
         self.assertEqual(command[command.index("-c:a:2") + 1], "copy")
@@ -170,7 +170,7 @@ class DeepFilterPipelineTests(unittest.TestCase):
         )
         self.assertEqual(command[command.index("-map") + 1], "1:a:0")
         self.assertIn("libmp3lame", command)
-        self.assertNotIn("0:v:0", command)
+        self.assertNotIn("0:v:0?", command)
 
     def test_process_media_runs_full_pipeline(self):
         info = MediaInfo(duration=10.0, audio_tracks=("aac", "aac"))

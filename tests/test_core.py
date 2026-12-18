@@ -58,6 +58,8 @@ class CoreTests(unittest.TestCase):
         self.assertIn("copy", command)
         self.assertIn("afftdn=nr=14", command)
         self.assertIn("aac", command)
+        # Video bersifat opsional agar MP4 yang hanya berisi audio tetap diproses.
+        self.assertEqual(command[command.index("-map") + 1], "0:v:0?")
 
     def test_avi_uses_compatible_audio_codec(self):
         command = build_ffmpeg_command(
