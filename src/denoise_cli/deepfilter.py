@@ -7,6 +7,7 @@ sekali ke folder cache pengguna, dan diverifikasi dengan SHA-256 sebelum dipakai
 from __future__ import annotations
 
 import hashlib
+import http.client
 import math
 import os
 import platform
@@ -17,6 +18,7 @@ import time
 import urllib.request
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from uuid import uuid4
 
 VERSION = "0.5.6"
 _RELEASE_URL = (
@@ -112,7 +114,8 @@ def download(
 ) -> Path:
     name, expected = _asset()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    partial = destination.with_name(destination.name + ".part")
+    # Nama unik agar dua proses yang mengunduh bersamaan tidak saling menimpa.
+    partial = destination.with_name(f"{destination.name}.{uuid4().hex}.part")
     try:
         with urllib.request.urlopen(_RELEASE_URL.format(name=name), timeout=60) as response:
             total = int(response.headers.get("Content-Length") or 0)
@@ -133,7 +136,7 @@ def download(
         if sys.platform != "win32":
             partial.chmod(0o755)
         partial.replace(destination)
-    except OSError as exc:
+    except (OSError, http.client.HTTPException) as exc:
         raise DeepFilterError(
             f"Gagal mengunduh engine deepfilter: {exc}. Pastikan terhubung ke "
             "internet untuk pemakaian pertama."
@@ -165,7 +168,9 @@ def resolve_binary(
         return bundled
 
     cached = cache_dir() / binary_name()
-    if cached.is_file():
+    # Periksa ulang checksum agar file cache yang rusak tidak dijalankan;
+    # file yang tidak cocok diunduh ulang.
+    if cached.is_file() and _sha256(cached) == _asset()[1]:
         return cached
     if not allow_download:
         return None

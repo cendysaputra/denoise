@@ -55,13 +55,56 @@ class DeepFilterBinaryTests(unittest.TestCase):
                     deepfilter.resolve_binary()
 
     def test_resolve_uses_cache_and_skips_download_when_not_allowed(self):
-        with TemporaryDirectory() as directory, patch.dict("os.environ", {}, clear=True):
+        asset = ("deep-filter.exe", hashlib.sha256(b"bin").hexdigest())
+        with (
+            TemporaryDirectory() as directory,
+            patch.dict("os.environ", {}, clear=True),
+            patch("denoise_cli.deepfilter._asset", return_value=asset),
+        ):
             cache = Path(directory)
             with patch("denoise_cli.deepfilter.cache_dir", return_value=cache):
                 self.assertIsNone(deepfilter.resolve_binary(allow_download=False))
                 cached = cache / deepfilter.binary_name()
                 cached.write_bytes(b"bin")
                 self.assertEqual(deepfilter.resolve_binary(allow_download=False), cached)
+
+    def test_resolve_redownloads_corrupted_cache(self):
+        asset = ("deep-filter.exe", hashlib.sha256(b"bin").hexdigest())
+        with (
+            TemporaryDirectory() as directory,
+            patch.dict("os.environ", {}, clear=True),
+            patch("denoise_cli.deepfilter._asset", return_value=asset),
+            patch("denoise_cli.deepfilter.cache_dir", return_value=Path(directory)),
+        ):
+            cached = Path(directory) / "deep-filter.exe"
+            cached.write_bytes(b"bi")  # unduhan rusak/terpotong
+            self.assertIsNone(deepfilter.resolve_binary(allow_download=False))
+            with patch(
+                "denoise_cli.deepfilter.urllib.request.urlopen",
+                return_value=FakeResponse(b"bin"),
+            ):
+                self.assertEqual(deepfilter.resolve_binary(), cached)
+            self.assertEqual(cached.read_bytes(), b"bin")
+
+    def test_download_reports_truncated_transfer(self):
+        good = ("deep-filter.exe", hashlib.sha256(b"bin").hexdigest())
+
+        class TruncatedResponse(FakeResponse):
+            def read(self, *_args):
+                raise deepfilter.http.client.IncompleteRead(b"b", 2)
+
+        with TemporaryDirectory() as directory:
+            destination = Path(directory) / "deep-filter.exe"
+            with (
+                patch("denoise_cli.deepfilter._asset", return_value=good),
+                patch(
+                    "denoise_cli.deepfilter.urllib.request.urlopen",
+                    return_value=TruncatedResponse(b"bin"),
+                ),
+            ):
+                with self.assertRaisesRegex(deepfilter.DeepFilterError, "Gagal mengunduh"):
+                    deepfilter.download(destination)
+            self.assertEqual(list(Path(directory).iterdir()), [])
 
     def test_download_verifies_checksum(self):
         payload = b"deep-filter-binary"
