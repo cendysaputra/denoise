@@ -23,6 +23,7 @@ from denoise_cli.core import (
     process_media,
     resolve_ffmpeg,
 )
+from denoise_cli.opener import open_folder
 
 
 def _patterns(extensions: set[str]) -> str:
@@ -319,14 +320,8 @@ class DenoiseApp(ttk.Frame):
     def _open_output_folder(self) -> None:
         if self.last_output is None:
             return
-        folder = self.last_output.parent
         try:
-            if sys.platform == "win32":
-                os.startfile(folder)  # type: ignore[attr-defined]
-            elif sys.platform == "darwin":
-                os.spawnlp(os.P_NOWAIT, "open", "open", str(folder))
-            else:
-                os.spawnlp(os.P_NOWAIT, "xdg-open", "xdg-open", str(folder))
+            open_folder(self.last_output.parent)
         except OSError as exc:
             self._set_status(f"Tidak dapat membuka folder: {exc}", error=True)
 
