@@ -1,0 +1,12 @@
+# Dependabot membuka satu pull request per bulan kalau ada versi action baru,
+# supaya action yang dipin ke SHA tetap mendapat perbaikan keamanan.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]
