@@ -417,7 +417,18 @@ def _run_ffmpeg(
     finally:
         finished.set()
         reader.join(timeout=5)
+        _close_pipes(process)
     return returncode, "".join(stderr_chunks)
+
+
+def _close_pipes(process: subprocess.Popen) -> None:
+    for stream in (process.stdout, process.stderr):
+        close = getattr(stream, "close", None)
+        if close is not None:
+            try:
+                close()
+            except OSError:
+                pass
 
 
 class _KillOnce:

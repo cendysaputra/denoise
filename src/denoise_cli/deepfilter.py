@@ -242,6 +242,8 @@ def run(
         raise
     finally:
         reader.join(timeout=5)
+        if process.stderr is not None:
+            process.stderr.close()
 
     if returncode != 0:
         lines = [line.strip() for line in "".join(stderr_chunks).splitlines() if line.strip()]
