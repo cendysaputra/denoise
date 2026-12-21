@@ -12,12 +12,14 @@ from denoise_cli.core import (
     _parse_progress_seconds,
     _run_ffmpeg,
     build_ffmpeg_command,
+    check_wav_size,
     default_output_path,
     denoise_filter,
     media_kind,
     parse_probe_output,
     process_media,
     select_tracks,
+    track_channels,
 )
 
 
@@ -261,6 +263,22 @@ class CoreTests(unittest.TestCase):
 
         self.assertTrue(killed.is_set())
         self.assertLess(time.monotonic() - started, 5)
+
+    def test_track_channels_reads_ffmpeg_layouts(self):
+        self.assertEqual(track_channels("aac (LC), 48000 Hz, mono, fltp"), 1)
+        self.assertEqual(track_channels("aac (LC), 48000 Hz, stereo, fltp"), 2)
+        self.assertEqual(track_channels("ac3, 48000 Hz, 5.1(side), fltp, 448 kb/s"), 6)
+        self.assertEqual(track_channels("pcm_s16le, 48000 Hz, 3 channels, s16"), 3)
+        self.assertEqual(track_channels("opus, 48000 Hz"), 2)
+
+    def test_check_wav_size_refuses_tracks_over_4_gib(self):
+        stereo = "aac (LC), 48000 Hz, stereo, fltp"
+        check_wav_size(MediaInfo(duration=6 * 3600, audio_tracks=(stereo,)), [0])
+        check_wav_size(MediaInfo(duration=None, audio_tracks=(stereo,)), [0])
+        with self.assertRaisesRegex(DenoiseError, "Track audio 2 terlalu panjang"):
+            check_wav_size(
+                MediaInfo(duration=7 * 3600, audio_tracks=("mono", stereo)), [0, 1]
+            )
 
     def test_process_media_reports_ffmpeg_stderr_and_cleans_temp_file(self):
         with TemporaryDirectory() as directory:

@@ -448,6 +448,40 @@ def _kill_when_cancelled(
             return
 
 
+# Header WAV biasa memakai ukuran 32-bit, jadi satu file tidak boleh lebih dari 4 GiB.
+WAV_LIMIT_BYTES = 0xFFFFFFFF - 1024
+_CHANNEL_LAYOUTS = {"mono": 1, "stereo": 2, "2.1": 3, "quad": 4, "5.0": 5, "5.1": 6, "6.1": 7, "7.1": 8}
+_CHANNELS_PATTERN = re.compile(r"\b(\d+) channels\b")
+
+
+def track_channels(description: str) -> int:
+    """Jumlah channel dari deskripsi stream FFmpeg; 2 bila tidak terbaca."""
+    match = _CHANNELS_PATTERN.search(description)
+    if match:
+        return max(int(match.group(1)), 1)
+    for part in description.split(","):
+        layout = part.strip().split("(")[0].strip().lower()
+        if layout in _CHANNEL_LAYOUTS:
+            return _CHANNEL_LAYOUTS[layout]
+    return 2
+
+
+def check_wav_size(info: MediaInfo, tracks: Sequence[int]) -> None:
+    """Tolak sebelum mulai bila WAV sementara untuk DeepFilterNet melewati 4 GiB."""
+    if not info.duration:
+        return
+    for track in tracks:
+        channels = track_channels(info.audio_tracks[track])
+        size = info.duration * 48_000 * 2 * channels
+        if size > WAV_LIMIT_BYTES:
+            hours = WAV_LIMIT_BYTES / (48_000 * 2 * channels) / 3600
+            raise DenoiseError(
+                f"Track audio {track + 1} terlalu panjang untuk engine deepfilter "
+                f"(batas sekitar {hours:.1f} jam untuk {channels} channel). "
+                "Potong file menjadi beberapa bagian, atau pakai --engine spectral."
+            )
+
+
 def build_extract_command(
     ffmpeg_path: str, input_path: Path, tracks: Sequence[int], work_dir: Path
 ) -> list[str]:
@@ -667,6 +701,8 @@ def process_media(
     resolved_ffmpeg = resolve_ffmpeg(ffmpeg_path)
     info = probe_media(resolved_ffmpeg, input_path)
     selected = select_tracks(kind, len(info.audio_tracks), tracks)
+    if audio_filter is None:
+        check_wav_size(info, selected)
 
     temp_output = output_path.with_name(
         f".{output_path.stem}.{uuid4().hex}.tmp{output_path.suffix}"
