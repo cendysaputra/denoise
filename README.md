@@ -33,6 +33,9 @@ denoise --help                       # semua opsi
 - Preset: `light`, `balanced` (default), `strong`.
 - Engine: `deepfilter` (default, untuk suara orang), `spectral` (untuk musik
   atau desis stabil), `rnnoise` (butuh file model `.rnnn`).
+- Engine `deepfilter` menolak track yang lebih panjang dari sekitar 6 jam
+  (stereo) atau 12 jam (mono), karena file WAV sementaranya dibatasi 4 GiB.
+  Potong file lebih dulu, atau pakai `spectral`.
 
 ## Executable Windows
 
@@ -49,4 +52,8 @@ tanpa Python maupun internet. Jika executable dibagikan, sertakan
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 python -m unittest discover -s tests
+$env:DENOISE_SMOKE = "1"; python -m unittest discover -s tests   # ikut uji FFmpeg asli
 ```
+
+GitHub Actions menjalankan semua tes, termasuk uji FFmpeg asli, di Windows,
+Linux, dan macOS.

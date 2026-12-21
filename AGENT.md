@@ -1,6 +1,6 @@
 # Progress Proyek Local Denoise CLI
 
-Pembaruan terakhir: 18 Desember 2026
+Pembaruan terakhir: 21 Desember 2026
 
 ## Status
 
@@ -55,7 +55,16 @@ eksternal.
   `dist\denoise-gui.exe` (GUI) dengan PyInstaller, one-file; FFmpeg dan binary
   DeepFilterNet ikut dibundel sehingga executable berjalan tanpa internet.
 - Dokumentasi cara menjalankan dalam `README.md`.
-- Workflow GitHub Actions untuk pengujian di Windows dan Linux.
+- Workflow GitHub Actions untuk pengujian di Windows, Linux, dan macOS, termasuk
+  uji end-to-end dengan FFmpeg asli (`DENOISE_SMOKE=1`, `tests/test_smoke.py`).
+- Tombol Batal menghentikan FFmpeg dalam sekitar 0,2 detik walau FFmpeg sedang
+  macet tanpa output (thread pengawas di `_run_ffmpeg`).
+- Buka folder hasil di macOS/Linux memakai `denoise_cli.opener`, yang menunggu
+  proses `open`/`xdg-open` agar tidak jadi zombie.
+- Engine `deepfilter` menolak sejak awal track yang WAV sementaranya melewati
+  4 GiB (`check_wav_size`), dengan saran memotong file atau memakai `spectral`.
+- Pipe stdout/stderr FFmpeg dan DeepFilterNet ditutup setelah setiap proses.
+- Kebijakan keamanan di `SECURITY.md`.
 
 ## Format yang Didukung
 
@@ -65,13 +74,17 @@ Video: MP4, MOV, M4V, MKV, WEBM, AVI, MPEG, MPG, TS, MTS, dan M2TS.
 
 ## Validasi Terakhir
 
-- 52 unit test lulus (tes GUI otomatis dilewati bila Tk/display tidak tersedia).
+- 60 tes lulus, termasuk 2 uji FFmpeg asli (tes GUI otomatis dilewati bila
+  Tk/display tidak tersedia).
+- 21 Des 2026: diuji di Linux dengan imageio-ffmpeg 0.8.2 (FFmpeg 9.0.2):
+  probing, `--list-tracks`, engine spectral dan deepfilter untuk WAV dan MP4.
+  Belum diuji ulang di Windows atau dengan exe hasil build.
 - Engine deepfilter diuji dengan binary asli: unduhan pertama ke cache kosong,
   video MP4 satu track, MKV dua track, dry-run tanpa unduhan, GUI, dan
   `dist\denoise.exe` dengan cache kosong (memakai binary bundel, tanpa unduh).
 - GUI diuji dengan FFmpeg asli: proses track tertentu pada MKV, RNNoise, batal
   di tengah file 10 menit (file sementara terhapus), dan video tanpa audio.
-- Uji end-to-end dengan FFmpeg 7.1: WAV, MP4, MKV dua track (semua track dan
+- Uji end-to-end dengan FFmpeg 7.1 (sebelum pindah ke 9.0.2): WAV, MP4, MKV dua track (semua track dan
   `--track 2`), `--list-tracks`, engine rnnoise dengan path model berisi karakter
   khusus, video tanpa audio, file bukan media, dan nomor track tidak valid.
 - Progres terverifikasi pada file FLAC 10 menit.
@@ -95,7 +108,8 @@ Video: MP4, MOV, M4V, MKV, WEBM, AVI, MPEG, MPG, TS, MTS, dan M2TS.
 - Engine `deepfilter` membuang semua suara non-ucapan termasuk musik latar;
   gunakan `spectral` untuk musik. Pemakaian pertama (non-exe) butuh internet
   untuk mengunduh binary sekitar 27 MB. File WAV sementara dibuat di folder temp
-  sistem (sekitar 11 MB per menit per track).
+  sistem (sekitar 11 MB per menit per track) dan dibatasi 4 GiB per track,
+  yaitu sekitar 6,2 jam stereo atau 12,4 jam mono.
 
 ## Pengembangan Berikutnya
 
