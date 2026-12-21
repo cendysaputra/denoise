@@ -4,7 +4,7 @@ Pembaruan terakhir: 21 Desember 2026
 
 ## Status
 
-Versi `1.0.0` selesai dan dapat dijalankan secara lokal melalui command CLI
+Versi `1.0.1` selesai dan dapat dijalankan secara lokal melalui command CLI
 maupun executable Windows mandiri. Project menggunakan Python dan binary FFmpeg
 dari paket `imageio-ffmpeg`, sehingga media tidak dikirim ke server atau layanan
 eksternal.
