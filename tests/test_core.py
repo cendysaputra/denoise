@@ -1,4 +1,5 @@
 import threading
+import time
 import unittest
 from io import StringIO
 from pathlib import Path
@@ -227,6 +228,39 @@ class CoreTests(unittest.TestCase):
                 _run_ffmpeg(["ffmpeg", "out.wav"], 4.0, None, cancel)
 
         self.assertEqual(killed, [True])
+
+    def test_run_ffmpeg_cancels_ffmpeg_that_prints_nothing(self):
+        killed = threading.Event()
+
+        class SilentStdout:
+            def __iter__(self):
+                return self
+
+            def __next__(self):
+                # Seperti FFmpeg yang macet: tidak ada baris sampai prosesnya mati.
+                killed.wait(10)
+                raise StopIteration
+
+        class FakePopen:
+            def __init__(self, command, **_kwargs):
+                self.stdout = SilentStdout()
+                self.stderr = StringIO("")
+
+            def wait(self):
+                return -9
+
+            def kill(self):
+                killed.set()
+
+        cancel = threading.Event()
+        threading.Timer(0.3, cancel.set).start()
+        started = time.monotonic()
+        with patch("denoise_cli.core.subprocess.Popen", FakePopen):
+            with self.assertRaisesRegex(DenoiseError, "dibatalkan"):
+                _run_ffmpeg(["ffmpeg", "out.wav"], 4.0, None, cancel)
+
+        self.assertTrue(killed.is_set())
+        self.assertLess(time.monotonic() - started, 5)
 
     def test_process_media_reports_ffmpeg_stderr_and_cleans_temp_file(self):
         with TemporaryDirectory() as directory:

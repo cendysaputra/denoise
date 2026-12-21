@@ -386,6 +386,15 @@ def _run_ffmpeg(
         target=lambda: stderr_chunks.append(process.stderr.read()), daemon=True
     )
     reader.start()
+    kill = _KillOnce(process)
+    finished = threading.Event()
+    if cancel is not None:
+        # FFmpeg yang macet tidak menulis apa pun, jadi pembatalan tidak boleh
+        # menunggu baris progres berikutnya.
+        watcher = threading.Thread(
+            target=_kill_when_cancelled, args=(cancel, finished, kill), daemon=True
+        )
+        watcher.start()
     try:
         for line in process.stdout:
             if cancel is not None and cancel.is_set():
@@ -398,14 +407,45 @@ def _run_ffmpeg(
             seconds = _parse_progress_seconds(line)
             if seconds is not None and duration:
                 on_progress(min(seconds / duration, 1.0))
+        if cancel is not None and cancel.is_set():
+            raise DenoiseError("Proses dibatalkan.")
         returncode = process.wait()
     except BaseException:
-        process.kill()
+        kill()
         process.wait()
         raise
     finally:
+        finished.set()
         reader.join(timeout=5)
     return returncode, "".join(stderr_chunks)
+
+
+class _KillOnce:
+    """Hentikan proses paling banyak satu kali, aman dipanggil dari dua thread."""
+
+    def __init__(self, process: subprocess.Popen) -> None:
+        self._process = process
+        self._lock = threading.Lock()
+        self._done = False
+
+    def __call__(self) -> None:
+        with self._lock:
+            if self._done:
+                return
+            self._done = True
+        try:
+            self._process.kill()
+        except OSError:
+            pass
+
+
+def _kill_when_cancelled(
+    cancel: threading.Event, finished: threading.Event, kill: Callable[[], None]
+) -> None:
+    while not finished.wait(0.2):
+        if cancel.is_set():
+            kill()
+            return
 
 
 def build_extract_command(
