@@ -7,8 +7,8 @@ diunduh saat dipakai, atau dibundel ke dalam executable di `dist\`.
 | Komponen | Versi | Lisensi | Cara dipakai |
 |---|---|---|---|
 | [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) (`deep-filter`) | 0.5.6 | MIT atau Apache-2.0 | Diunduh saat pertama dipakai; dibundel di executable |
-| [FFmpeg](https://ffmpeg.org) (build [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) "essentials") | 7.1 | GPL-3.0-or-later | Disediakan `imageio-ffmpeg`; dibundel di executable |
-| [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) | 0.6.0 | BSD-2-Clause | Dependensi Python; dibundel di executable |
+| [FFmpeg](https://ffmpeg.org) (build [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) "essentials") | 9.0.2 | GPL-3.0-or-later | Disediakan `imageio-ffmpeg`; dibundel di executable |
+| [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) | 0.8.2 | BSD-2-Clause | Dependensi Python; dibundel di executable |
 | [Python](https://www.python.org) | 3.13 | PSF-2.0 | Runtime yang dibundel di executable |
 | [Tcl/Tk](https://www.tcl-lang.org) | 8.6 | Tcl/Tk License (BSD-style) | Tampilan desktop, dibundel di `denoise-gui.exe` |
 | [PyInstaller](https://pyinstaller.org) bootloader | 6.x | GPL-2.0-or-later dengan bootloader exception | Pembuat executable |
